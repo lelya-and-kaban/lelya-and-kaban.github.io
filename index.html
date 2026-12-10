@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Аналитика магазина Teamtime</title>
+<meta name="claude:search" content="Дашборд продаж магазина на Яндекс Маркете: выручка, заказы, маржа и отмены по дням, таблица товаров с остатками и список всех заказов. Строгая светлая страница в духе финансового бюллетеня с графиками-столбиками и таблицами. Похоже на отчёт по продажам или панель аналитики продавца.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: деловой бюллетень продаж, спокойный и точный
+   IDEA: банковский бюллетень: вывод в заголовке, цифры в линейке, графики по дням
+   PICTURE: два графика по дням (выручка с маржой, заказы с отменами)
+   COLOUR and TYPE: белый, чернила #14161a, глубокий бирюзовый #0b5d63, красный для отмен; Libre Caslon + Inter
+   LAYOUT: заголовок сверху, линейка цифр, два графика, таблицы товаров и заказов */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e8eceb);--mut:light-dark(#5d6468,#9aa5a7);--line:light-dark(#e2e4e3,#253033);--teal:light-dark(#0b5d63,#3fa7ae);--rest:light-dark(#d5dad9,#34403f);--bad:light-dark(#b42318,#f0776b);--panel:light-dark(#f6f7f6,#121c1e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font:400 clamp(30px,4.4vw,46px)/1.08 "Libre Caslon Text",Georgia,serif;margin:0 0 12px;text-wrap:balance}
+.lede{font-size:17px;max-width:68ch;margin:0;color:var(--ink)}
+.stamp{color:var(--mut);font-size:13px;margin-top:10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin-top:28px}
+.kpi{padding:16px 16px 16px 0}
+.kpi b{display:block;font:400 clamp(26px,3vw,34px)/1.15 "Libre Caslon Text",Georgia,serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mut)}
+.bad{color:var(--bad)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:32px;margin-top:36px}
+h2{font-size:18px;font-weight:600;margin:0 0 4px}
+.note{font-size:13px;color:var(--mut);margin:0 0 10px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin-bottom:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.fig{position:relative;height:260px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{fill:var(--mut);font-size:12px;font-family:Inter,sans-serif}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.12);border-radius:6px;padding:6px 10px;font-size:13px;white-space:nowrap;z-index:2}
+.sec{margin-top:44px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px 7px 0;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:1px solid var(--ink)}
+.n{text-align:right}
+details{margin-top:36px;color:var(--mut);font-size:14px;max-width:75ch}
+summary{cursor:pointer;color:var(--ink);font-weight:500;min-height:44px;display:flex;align-items:center}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<main class="band">
+  <h1 id="title">Аналитика магазина «апраксин»</h1>
+  <p class="lede" id="lede"></p>
+  <div class="stamp" id="stamp"></div>
+  <div class="kpis" id="kpis"></div>
+
+  <div class="grid2">
+    <section>
+      <h2>Выручка и маржа по дням, ₽</h2>
+      <p class="note">Только живые заказы. Вся высота столбика это выручка.</p>
+      <div class="legend"><span><i style="background:var(--teal)"></i>Маржа</span><span><i style="background:var(--rest)"></i>Расходы и себестоимость</span></div>
+      <div class="fig" id="rev"></div>
+    </section>
+    <section>
+      <h2>Заказы по дням, шт</h2>
+      <p class="note">Отмены показаны в день оформления заказа.</p>
+      <div class="legend"><span><i style="background:var(--teal)"></i>Живые</span><span><i style="background:var(--bad)"></i>Отменённые</span></div>
+      <div class="fig" id="ord"></div>
+    </section>
+  </div>
+
+  <section class="sec">
+    <h2>Товары с заказами и их остаток сейчас</h2>
+    <p class="note" id="stocknote"></p>
+    <div class="scroll"><table><thead><tr><th>Артикул</th><th class="n">Заказано</th><th class="n">Отменено</th><th class="n">Выручка, ₽</th><th class="n">Остаток</th><th>Остаток обновлён</th></tr></thead><tbody id="skus"></tbody></table></div>
+  </section>
+
+  <section class="sec">
+    <h2>Все заказы</h2>
+    <p class="note">Комиссии Маркета посчитаны по тарифам, точные цифры появятся после доставки. Себестоимость из таблицы себесов, а если там пусто, из калькулятора.</p>
+    <div class="scroll"><table><thead><tr><th>Дата</th><th>Время</th><th>Заказ</th><th>Артикул</th><th>Статус</th><th class="n">Цена, ₽</th><th class="n">Буст, ₽</th><th class="n">Себес, ₽</th><th class="n">Маржа, ₽</th><th class="n">Маржа, %</th><th>Откуда себес</th></tr></thead><tbody id="orders"></tbody></table></div>
+  </section>
+
+  <details>
+    <summary>Как считается маржа</summary>
+    <p>Цена продавца (оплата покупателя плюс субсидия Маркета) минус комиссия 9%, доставка (последняя миля 5%, но не больше 1000 ₽, и средняя миля 92 ₽), приём и перевод платежа 2,3%, фактическая ставка буста, налог 11% от цены и себестоимость. Отменённые заказы не учитываются. Данные из API Яндекс Маркета.</p>
+  </details>
+</main>
+<script id="data" type="application/json">{"orders": [{"order": "65620696066", "date": "2026-12-05", "time": "12:55", "sku": "M9054", "count": 1, "status": "В доставке", "cancelled": false, "reason": null, "price": 1899, "buyer": 1012, "fee": 171.0, "delivery": 187.0, "payment": 44.0, "boost": 0.0, "boostPct": 0.0, "tax": 209.0, "cost": 700.0, "costSource": "таблица себесов", "margin": 588.0, "marginPct": 31.0}, {"order": "65628086016", "date": "2026-12-05", "time": "15:18", "sku": "my3worldlb610", "count": 1, "status": "В доставке", "cancelled": false, "reason": null, "price": 1399, "buyer": 1372, "fee": 126.0, "delivery": 162.0, "payment": 32.0, "boost": 27.0, "boostPct": 1.92, "tax": 154.0, "cost": 350.0, "costSource": "таблица себесов", "margin": 548.0, "marginPct": 39.2}, {"order": "65632277632", "date": "2026-12-05", "time": "16:45", "sku": "757", "count": 1, "status": "Отменён", "cancelled": true, "reason": "SHOP_FAILED", "price": 1299, "buyer": 1274, "fee": null, "delivery": null, "payment": null, "boost": null, "boostPct": null, "tax": null, "cost": null, "costSource": null, "margin": null, "marginPct": null}, {"order": "65637922368", "date": "2026-12-05", "time": "18:46", "sku": "10813", "count": 1, "status": "Отменён", "cancelled": true, "reason": "SHOP_FAILED", "price": 2299, "buyer": 2029, "fee": null, "delivery": null, "payment": null, "boost": null, "boostPct": null, "tax": null, "cost": null, "costSource": null, "margin": null, "marginPct": null}, {"order": "65637959683", "date": "2026-12-05", "time": "18:47", "sku": "8901", "count": 1, "status": "Отменён", "cancelled": true, "reason": "SHOP_FAILED", "price": 1599, "buyer": 1427, "fee": null, "delivery": null, "payment": null, "boost": null, "boostPct": null, "tax": null, "cost": null, "costSource": null, "margin": null, "marginPct": null}, {"order": "65641235521", "date": "2026-12-05", "time": "19:56", "sku": "renzaima915", "count": 1, "status": "В доставке", "cancelled": false, "reason": null, "price": 1299, "buyer": 85, "fee": 117.0, "delivery": 157.0, "payment": 30.0, "boost": 90.0, "boostPct": 6.95, "tax": 143.0, "cost": 450.0, "costSource": "таблица себесов", "margin": 312.0, "marginPct": 24.0}, {"order": "65648088514", "date": "2026-12-05", "time": "22:24", "sku": "21077", "count": 1, "status": "Отменён", "cancelled": true, "reason": "SHOP_FAILED", "price": 6199, "buyer": 4564, "fee": null, "delivery": null, "payment": null, "boost": null, "boostPct": null, "tax": null, "cost": null, "costSource": null, "margin": null, "marginPct": null}, {"order": "65653918401", "date": "2026-12-06", "time": "01:10", "sku": "s7322", "count": 1, "status": "Отменён", "cancelled": true, "reason": "SHOP_FAILED", "price": 3799, "buyer": 3455, "fee": null, "delivery": null, "payment": null, "boost": null, "boostPct": null, "tax": null, "cost": null, "costSource": null, "margin": null, "marginPct": null}, {"order": "65655569921", "date": "2026-12-06", "time": "03:17", "sku": "99028", "count": 1, "status": "Отменён", "cancelled": true, "reason": "SHOP_FAILED", "price": 2099, "buyer": 1852, "fee": null, "delivery": null, "payment": null, "boost": null, "boostPct": null, "tax": null, "cost": null, "costSource": null, "margin": null, "marginPct": null}, {"order": "65683835843", "date": "2026-12-06", "time": "16:31", "sku": "MZ-219", "count": 1, "status": "Отменён", "cancelled": true, "reason": "SHOP_FAILED", "price": 899, "buyer": 793, "fee": null, "delivery": null, "payment": null, "boost": null, "boostPct": null, "tax": null, "cost": null, "costSource": null, "margin": null, "marginPct": null}, {"order": "65689459392", "date": "2026-12-06", "time": "18:18", "sku": "86993", "count": 1, "status": "Отменён", "cancelled": true, "reason": "SHOP_FAILED", "price": 3599, "buyer": 3458, "fee": null, "delivery": null, "payment": null, "boost": null, "boostPct": null, "tax": null, "cost": null, "costSource": null, "margin": null, "marginPct": null}, {"order": "65694289987", "date": "2026-12-06", "time": "19:48", "sku": "piratess7318", "count": 1, "status": "В доставке", "cancelled": false, "reason": null, "price": 2609, "buyer": 2253, "fee": 235.0, "delivery": 222.0, "payment": 60.0, "boost": 182.0, "boostPct": 6.99, "tax": 287.0, "cost": 1100.0, "costSource": "калькулятор", "margin": 522.0, "marginPct": 20.0}, {"order": "65737818051", "date": "2026-12-07", "time": "16:12", "sku": "piratess7318", "count": 1, "status": "В доставке", "cancelled": false, "reason": null, "price": 2609, "buyer": 2397, "fee": 235.0, "delivery": 222.0, "payment": 60.0, "boost": 182.0, "boostPct": 6.99, "tax": 287.0, "cost": 1100.0, "costSource": "калькулятор", "margin": 522.0, "marginPct": 20.0}, {"order": "65743598912", "date": "2026-12-07", "time": "18:13", "sku": "68046", "count": 1, "status": "Отменён", "cancelled": true, "reason": "SHOP_FAILED", "price": 2099, "buyer": 2058, "fee": null, "delivery": null, "payment": null, "boost": null, "boostPct": null, "tax": null, "cost": null, "costSource": null, "margin": null, "marginPct": null}, {"order": "65760166785", "date": "2026-12-07", "time": "23:32", "sku": "76924-", "count": 1, "status": "В обработке", "cancelled": false, "reason": null, "price": 1799, "buyer": 1728, "fee": 162.0, "delivery": 182.0, "payment": 42.0, "boost": 162.0, "boostPct": 8.98, "tax": 198.0, "cost": 650.0, "costSource": "таблица себесов", "margin": 404.0, "marginPct": 22.5}, {"order": "65787526081", "date": "2026-12-08", "time": "14:09", "sku": "piratess7318", "count": 1, "status": "В обработке", "cancelled": false, "reason": null, "price": 2388, "buyer": 1987, "fee": 215.0, "delivery": 211.0, "payment": 55.0, "boost": 104.0, "boostPct": 4.35, "tax": 263.0, "cost": 1100.0, "costSource": "калькулятор", "margin": 440.0, "marginPct": 18.4}, {"order": "65795861507", "date": "2026-12-08", "time": "17:02", "sku": "250010-", "count": 1, "status": "В обработке", "cancelled": false, "reason": null, "price": 829, "buyer": 629, "fee": 75.0, "delivery": 133.0, "payment": 19.0, "boost": 75.0, "boostPct": 9.0, "tax": 91.0, "cost": 280.0, "costSource": "таблица себесов", "margin": 156.0, "marginPct": 18.8}, {"order": "65799222209", "date": "2026-12-08", "time": "18:13", "sku": "piratess7318", "count": 1, "status": "В обработке", "cancelled": false, "reason": null, "price": 2609, "buyer": 2208, "fee": 235.0, "delivery": 222.0, "payment": 60.0, "boost": 228.0, "boostPct": 8.73, "tax": 287.0, "cost": 1100.0, "costSource": "калькулятор", "margin": 477.0, "marginPct": 18.3}, {"order": "65801859459", "date": "2026-12-08", "time": "19:07", "sku": "piratess7318", "count": 1, "status": "В обработке", "cancelled": false, "reason": null, "price": 2381, "buyer": 2050, "fee": 214.0, "delivery": 211.0, "payment": 55.0, "boost": 214.0, "boostPct": 9.0, "tax": 262.0, "cost": 1100.0, "costSource": "калькулятор", "margin": 324.0, "marginPct": 13.6}, {"order": "65807055683", "date": "2026-12-08", "time": "20:41", "sku": "no.696", "count": 1, "status": "В обработке", "cancelled": false, "reason": null, "price": 1304, "buyer": 1020, "fee": 117.0, "delivery": 157.0, "payment": 30.0, "boost": 117.0, "boostPct": 8.98, "tax": 143.0, "cost": 450.0, "costSource": "таблица себесов", "margin": 289.0, "marginPct": 22.2}, {"order": "65813440771", "date": "2026-12-08", "time": "22:34", "sku": "43008", "count": 1, "status": "В обработке", "cancelled": false, "reason": null, "price": 3605, "buyer": 3190, "fee": 324.0, "delivery": 272.0, "payment": 83.0, "boost": 324.0, "boostPct": 9.0, "tax": 397.0, "cost": 1650.0, "costSource": "таблица себесов", "margin": 554.0, "marginPct": 15.4}, {"order": "65813841411", "date": "2026-12-08", "time": "22:42", "sku": "spongebob1794", "count": 1, "status": "В обработке", "cancelled": false, "reason": null, "price": 5286, "buyer": 4587, "fee": 476.0, "delivery": 356.0, "payment": 122.0, "boost": 476.0, "boostPct": 9.0, "tax": 581.0, "cost": 2400.0, "costSource": "таблица себесов", "margin": 876.0, "marginPct": 16.6}, {"order": "65815380866", "date": "2026-12-08", "time": "23:14", "sku": "V8-", "count": 1, "status": "В обработке", "cancelled": false, "reason": null, "price": 4257, "buyer": 3980, "fee": 383.0, "delivery": 305.0, "payment": 98.0, "boost": 383.0, "boostPct": 9.0, "tax": 468.0, "cost": 1900.0, "costSource": "таблица себесов", "margin": 720.0, "marginPct": 16.9}, {"order": "65815795456", "date": "2026-12-08", "time": "23:23", "sku": "kkk8998", "count": 1, "status": "В обработке", "cancelled": false, "reason": null, "price": 12699, "buyer": 12192, "fee": 1143.0, "delivery": 991.0, "payment": 292.0, "boost": 1142.0, "boostPct": 8.99, "tax": 1397.0, "cost": 5000.0, "costSource": "таблица себесов", "margin": 2734.0, "marginPct": 21.5}, {"order": "65832559298", "date": "2026-12-09", "time": "10:28", "sku": "7042", "count": 1, "status": "В обработке", "cancelled": false, "reason": null, "price": 3399, "buyer": 3332, "fee": 306.0, "delivery": 262.0, "payment": 78.0, "boost": 237.0, "boostPct": 6.98, "tax": 374.0, "cost": 1300.0, "costSource": "таблица себесов", "margin": 842.0, "marginPct": 24.8}, {"order": "65847896001", "date": "2026-12-09", "time": "15:18", "sku": "70357", "count": 1, "status": "В обработке", "cancelled": false, "reason": null, "price": 2623, "buyer": 2481, "fee": 236.0, "delivery": 223.0, "payment": 60.0, "boost": 57.0, "boostPct": 2.17, "tax": 289.0, "cost": 1050.0, "costSource": "таблица себесов", "margin": 707.0, "marginPct": 27.0}, {"order": "65875109057", "date": "2026-12-10", "time": "00:21", "sku": "lb600", "count": 1, "status": "В обработке", "cancelled": false, "reason": null, "price": 1322, "buyer": 1048, "fee": 119.0, "delivery": 158.0, "payment": 31.0, "boost": 28.0, "boostPct": 2.11, "tax": 145.0, "cost": 550.0, "costSource": "таблица себесов", "margin": 291.0, "marginPct": 22.0}, {"order": "65884077825", "date": "2026-12-10", "time": "08:45", "sku": "piratess7318", "count": 1, "status": "В обработке", "cancelled": false, "reason": null, "price": 2381, "buyer": 2049, "fee": 214.0, "delivery": 211.0, "payment": 55.0, "boost": 166.0, "boostPct": 6.96, "tax": 262.0, "cost": 1100.0, "costSource": "калькулятор", "margin": 373.0, "marginPct": 15.7}, {"order": "65885086720", "date": "2026-12-10", "time": "09:08", "sku": "piratess7318", "count": 1, "status": "В обработке", "cancelled": false, "reason": null, "price": 2609, "buyer": 2277, "fee": 235.0, "delivery": 222.0, "payment": 60.0, "boost": 52.0, "boostPct": 1.99, "tax": 287.0, "cost": 1100.0, "costSource": "калькулятор", "margin": 653.0, "marginPct": 25.0}, {"order": "65889712512", "date": "2026-12-10", "time": "10:38", "sku": "b6333", "count": 1, "status": "В обработке", "cancelled": false, "reason": null, "price": 5699, "buyer": 5167, "fee": 513.0, "delivery": 377.0, "payment": 131.0, "boost": 398.0, "boostPct": 6.99, "tax": 627.0, "cost": 2200.0, "costSource": "таблица себесов", "margin": 1453.0, "marginPct": 25.5}, {"order": "65893525184", "date": "2026-12-10", "time": "11:47", "sku": "piratess7318", "count": 1, "status": "В обработке", "cancelled": false, "reason": null, "price": 2523, "buyer": 2338, "fee": 227.0, "delivery": 218.0, "payment": 58.0, "boost": 55.0, "boostPct": 2.17, "tax": 278.0, "cost": 1100.0, "costSource": "калькулятор", "margin": 587.0, "marginPct": 23.3}, {"order": "65899104770", "date": "2026-12-10", "time": "13:29", "sku": "31014", "count": 1, "status": "В обработке", "cancelled": false, "reason": null, "price": 2169, "buyer": 2073, "fee": 195.0, "delivery": 200.0, "payment": 50.0, "boost": 109.0, "boostPct": 5.04, "tax": 239.0, "cost": 900.0, "costSource": "таблица себесов", "margin": 475.0, "marginPct": 21.9}], "sku": [{"sku": "piratess7318", "ordered": 8, "cancelled": 0, "revenue": 20109, "available": 7, "stockUpdated": "2026-12-10 11:47"}, {"sku": "10813", "ordered": 1, "cancelled": 1, "revenue": 0, "available": 0, "stockUpdated": null}, {"sku": "21077", "ordered": 1, "cancelled": 1, "revenue": 0, "available": 0, "stockUpdated": null}, {"sku": "250010-", "ordered": 1, "cancelled": 0, "revenue": 829, "available": 0, "stockUpdated": "2026-12-10 18:54"}, {"sku": "31014", "ordered": 1, "cancelled": 0, "revenue": 2169, "available": 4, "stockUpdated": "2026-12-10 13:29"}, {"sku": "43008", "ordered": 1, "cancelled": 0, "revenue": 3605, "available": 6, "stockUpdated": "2026-12-10 06:35"}, {"sku": "68046", "ordered": 1, "cancelled": 1, "revenue": 0, "available": 0, "stockUpdated": null}, {"sku": "70357", "ordered": 1, "cancelled": 0, "revenue": 2623, "available": 4, "stockUpdated": "2026-12-09 15:18"}, {"sku": "7042", "ordered": 1, "cancelled": 0, "revenue": 3399, "available": 4, "stockUpdated": "2026-12-09 10:28"}, {"sku": "757", "ordered": 1, "cancelled": 1, "revenue": 0, "available": 0, "stockUpdated": null}, {"sku": "76924-", "ordered": 1, "cancelled": 0, "revenue": 1799, "available": 6, "stockUpdated": "2026-12-10 06:35"}, {"sku": "86993", "ordered": 1, "cancelled": 1, "revenue": 0, "available": 0, "stockUpdated": null}, {"sku": "8901", "ordered": 1, "cancelled": 1, "revenue": 0, "available": 0, "stockUpdated": null}, {"sku": "99028", "ordered": 1, "cancelled": 1, "revenue": 0, "available": 0, "stockUpdated": null}, {"sku": "M9054", "ordered": 1, "cancelled": 0, "revenue": 1899, "available": 6, "stockUpdated": "2026-12-10 06:35"}, {"sku": "MZ-219", "ordered": 1, "cancelled": 1, "revenue": 0, "available": 0, "stockUpdated": null}, {"sku": "V8-", "ordered": 1, "cancelled": 0, "revenue": 4257, "available": 6, "stockUpdated": "2026-12-10 06:35"}, {"sku": "b6333", "ordered": 1, "cancelled": 0, "revenue": 5699, "available": 4, "stockUpdated": "2026-12-10 10:38"}, {"sku": "kkk8998", "ordered": 1, "cancelled": 0, "revenue": 12699, "available": 6, "stockUpdated": "2026-12-10 06:35"}, {"sku": "lb600", "ordered": 1, "cancelled": 0, "revenue": 1322, "available": 6, "stockUpdated": "2026-12-10 06:36"}, {"sku": "my3worldlb610", "ordered": 1, "cancelled": 0, "revenue": 1399, "available": 6, "stockUpdated": "2026-12-10 06:35"}, {"sku": "no.696", "ordered": 1, "cancelled": 0, "revenue": 1304, "available": 6, "stockUpdated": "2026-12-10 06:35"}, {"sku": "renzaima915", "ordered": 1, "cancelled": 0, "revenue": 1299, "available": 6, "stockUpdated": "2026-12-10 06:35"}, {"sku": "s7322", "ordered": 1, "cancelled": 1, "revenue": 0, "available": 0, "stockUpdated": null}, {"sku": "spongebob1794", "ordered": 1, "cancelled": 0, "revenue": 5286, "available": 0, "stockUpdated": "2026-12-08 22:51"}], "stock": [{"offers": 6775, "inStock": 3201, "zero": 3574}], "updated": "10 декабря, 21:45"}</script>
+<script>
+{
+  const D = JSON.parse(document.getElementById('data').textContent);
+  const orders = D.orders, skus = D.sku, st = D.stock[0];
+  const fmt = (v) => Math.round(v).toLocaleString('ru-RU').replace(/\s/g, ' ');
+  const rub = (v) => (v == null ? '' : fmt(v) + ' ₽');
+  const pct = (v) => (v == null ? '' : String(Math.round(v * 10) / 10).replace('.', ',') + '%');
+  const M = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+  const day = (s) => { const p = s.split('-'); return (+p[2]) + ' ' + M[+p[1] - 1]; };
+  const live = orders.filter((r) => !r.cancelled);
+  const rev = live.reduce((s, r) => s + r.price, 0), mar = live.reduce((s, r) => s + (r.margin || 0), 0);
+  const boost = live.reduce((s, r) => s + (r.boost || 0), 0), canc = orders.length - live.length;
+  const cs = skus.filter((r) => r.cancelled > 0), cz = {total: cs.length, zero: cs.filter((r) => !(r.available > 0)).length};
+  const first = orders.length ? day(orders[0].date) : '';
+  const set = (id, t) => { document.getElementById(id).textContent = t; };
+  set('lede', `С ${first}: ${live.length} живых заказов на ${rub(rev)}, маржа ${pct(rev ? mar / rev * 100 : 0)}. Отменено ${canc} заказов${cz.total ? `; из ${cz.total} отменённых товаров сейчас нет на складе ${cz.zero}` : ''}.`);
+  set('stamp', 'Данные на ' + D.updated + ' (МСК), обновляются каждое утро');
+  const kp = [[rub(rev), 'выручка'], [String(live.length), 'живых заказов'], [rub(mar), 'маржа, ' + pct(rev ? mar / rev * 100 : 0)], [String(canc), 'отмен, ' + pct(orders.length ? canc / orders.length * 100 : 0), 'bad'], [rub(live.length ? rev / live.length : 0), 'средний чек, буст ' + pct(rev ? boost / rev * 100 : 0)]];
+  const kd = document.getElementById('kpis');
+  kp.forEach(([v, l, c]) => { const d = document.createElement('div'); d.className = 'kpi'; const b = document.createElement('b'); b.textContent = v; if (c) b.className = c; const s = document.createElement('span'); s.textContent = l; d.append(b, s); kd.appendChild(d); });
+  set('stocknote', `На складе в наличии ${fmt(st.inStock)} из ${fmt(st.offers)} товаров магазина, у остальных остаток ноль. Остатки ставит интеграция около 05:10.`);
+
+  const byDay = new Map();
+  orders.forEach((r) => { const d = byDay.get(r.date) || {date: r.date, orders: 0, cancelled: 0, revenue: 0, margin: 0}; if (r.cancelled) d.cancelled++; else { d.orders++; d.revenue += r.price; d.margin += r.margin || 0; } byDay.set(r.date, d); });
+  const days = [...byDay.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const mk = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
+  function chart(el, layers, top, lines) {
+    const draw = () => {
+      const W = el.clientWidth, H = el.clientHeight, mb = 24, mt = 20;
+      el.replaceChildren(); if (!W || !days.length) return;
+      const svg = mk('svg', {role: 'img', 'aria-label': 'Столбики по дням'}); el.appendChild(svg);
+      const max = Math.max(1, ...days.map((r) => layers.reduce((s, L) => s + L.v(r), 0))) * 1.12;
+      const step = W / days.length, bw = Math.min(56, step * 0.7);
+      const y = (v) => H - mb - (v / max) * (H - mb - mt);
+      const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; el.appendChild(tip);
+      days.forEach((r, i) => {
+        const cx = step * i + step / 2; let base = 0;
+        layers.forEach((L) => { const v = L.v(r); if (v <= 0) return; const y0 = y(base), y1 = y(base + v); svg.appendChild(mk('rect', {x: cx - bw / 2, width: bw, y: y1, height: Math.max(0, y0 - y1 - 2), rx: 3, style: 'fill:' + L.c})); base += v; });
+        const t1 = mk('text', {x: cx, y: y(base) - 5, 'text-anchor': 'middle'}); t1.textContent = top(r); svg.appendChild(t1);
+        const t2 = mk('text', {x: cx, y: H - 6, 'text-anchor': 'middle'}); t2.textContent = day(r.date); svg.appendChild(t2);
+        const hit = mk('rect', {x: step * i, width: step, y: 0, height: H, fill: 'transparent'});
+        hit.addEventListener('pointerenter', () => { tip.hidden = false; tip.replaceChildren(); lines(r).forEach((s, j) => { const d = document.createElement('div'); d.textContent = s; if (!j) d.style.fontWeight = 600; tip.appendChild(d); }); tip.style.left = Math.max(0, Math.min(cx - 70, W - 170)) + 'px'; tip.style.top = '0px'; });
+        hit.addEventListener('pointerleave', () => { tip.hidden = true; });
+        svg.appendChild(hit);
+      });
+    };
+    const ro = new ResizeObserver(draw); ro.observe(el);
+  }
+  chart(document.getElementById('rev'), [{v: (r) => Math.max(0, r.margin), c: 'var(--teal)'}, {v: (r) => Math.max(0, r.revenue - r.margin), c: 'var(--rest)'}],
+    (r) => (r.revenue >= 1000 ? Math.round(r.revenue / 1000) + 'к' : ''), (r) => [day(r.date), 'Выручка ' + rub(r.revenue), 'Маржа ' + rub(r.margin) + (r.revenue ? ' (' + pct(r.margin / r.revenue * 100) + ')' : '')]);
+  chart(document.getElementById('ord'), [{v: (r) => r.orders, c: 'var(--teal)'}, {v: (r) => r.cancelled, c: 'var(--bad)'}],
+    (r) => String(r.orders + r.cancelled), (r) => [day(r.date), 'Живых ' + r.orders, 'Отменено ' + r.cancelled]);
+
+  const row = (tb, cells) => { const tr = tb.insertRow(); cells.forEach(([t, c]) => { const td = tr.insertCell(); td.textContent = t; if (c) td.className = c; }); };
+  const sb = document.getElementById('skus');
+  skus.forEach((r) => row(sb, [[r.sku], [String(r.ordered), 'n'], [r.cancelled ? String(r.cancelled) : '', 'n bad'], [rub(r.revenue), 'n'], [r.available > 0 ? String(r.available) : 'нет', r.available > 0 ? 'n' : 'n bad'], [r.stockUpdated || '']]));
+  const ob = document.getElementById('orders');
+  [...orders].reverse().forEach((r) => { const c = r.cancelled; row(ob, [[day(r.date)], [r.time], [r.order], [r.sku], [r.status, c ? 'bad' : ''], [rub(r.price), 'n'], [c ? '' : rub(r.boost), 'n'], [c ? '' : rub(r.cost), 'n'], [c ? '' : rub(r.margin), 'n'], [c ? '' : pct(r.marginPct), 'n'], [r.costSource || '']]); });
+}
+</script>
+</body>
+</html>
