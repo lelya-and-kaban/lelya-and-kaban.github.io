@@ -66,6 +66,7 @@ summary{cursor:pointer;color:var(--ink);font-weight:500;min-height:44px;display:
 .mx tr.rp td{color:var(--mut);font-size:12px}
 .mx-tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 12px}
 .mx-tools input{font:inherit;font-size:16px;padding:9px 12px;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:min(320px,100%)}
+.mx-tools button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
 .mx-tools button{font:inherit;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
 button:focus-visible,input:focus-visible,.tabs a:focus-visible,.mx td.lab:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 @media(max-width:600px){table{font-size:13px}}
@@ -140,7 +141,8 @@ button:focus-visible,input:focus-visible,.tabs a:focus-visible,.mx td.lab:focus-
     <p class="note">Прогноз считаем в момент заказа по тарифам: комиссия 9%, доставка 5% (не больше 1000 ₽) плюс средняя миля 92 ₽, приём платежа 2,3%, буст по ставке, налог 11%, себестоимость. В факте комиссия, доставка (последняя миля и межрегиональная) и приём платежа взяты из начислений Маркета по заказу. Буст в факте — списание за продвижение по заказу (если Маркет его уже начислил, иначе по ставке). Налог и себестоимость в факте те же, что в прогнозе.</p>
     <p class="note">Выплаты и баланс — из отчёта Маркета по платежам. Покупатель платит деньгами, они приходят на счёт по графику выплат за вычетом услуг Маркета. Скидку Маркета он возмещает баллами на баланс, а нашу долю в совместных акциях списывает с этого баланса. Поэтому «Выручка факт» = заплатил покупатель + баллы − совместные акции. Заказ попадает в факт, когда он доставлен и Маркет удержал все услуги.</p>
     <div class="kpis" id="fk2"></div>
-    <section class="sec"><h2>По каждому доставленному заказу</h2>
+    <section class="sec"><h2>Доставленные заказы: прогноз и факт</h2>
+    <div class="mx-tools" id="ftmode" role="group" aria-label="Группировка"><button type="button" data-m="orders" aria-pressed="true">По заказам</button><button type="button" data-m="week" aria-pressed="false">По неделям</button><button type="button" data-m="month" aria-pressed="false">По месяцам</button></div>
     <div class="scroll fix"><table class="mx" id="ft"></table></div></section>
     <section class="sec"><h2>Ещё не доставлены</h2><p class="note" id="fwait"></p></section>
   </section>
@@ -364,17 +366,42 @@ button:focus-visible,input:focus-visible,.tabs a:focus-visible,.mx td.lab:focus-
   if (T.payoutAll != null) items.push([rub(T.payoutAll), 'к выплате от Маркета по графику (все живые заказы)'], [rub(T.paidAll), 'уже выплачено на счёт'], [rub(T.balanceAll), 'баланс: баллы минус совместные акции']);
   kp('factkpis', items); kp('fk2', items);
   set('factnote', dl.length ? 'Только заказы, которые покупатель уже получил, с начислениями Маркета. Ещё в пути: ' + wait.length + '. Подробно по каждому заказу на вкладке «Прогноз и факт».' : 'Пока нет доставленных заказов.');
-  const ft = document.getElementById('ft'), fh = ft.createTHead().insertRow();
-  ['Артикул', 'Дата', 'Заказ', 'Цена, ₽', 'Покупатель заплатил', 'Баллы Маркета', 'Совместные акции', 'Выручка факт', 'К выплате', 'На баланс', 'Комиссия прогноз / факт', 'Доставка прогноз / факт', 'Приём платежа прогноз / факт', 'Буст', 'Налог', 'Себес', 'Маржа прогноз, ₽', 'Маржа факт, ₽', 'Разница, ₽', 'Маржа факт, %'].forEach((t, i) => { const e = document.createElement('th'); e.textContent = t; if (i < 3) e.style.textAlign = 'left'; if (!i) e.className = 'lab'; fh.appendChild(e); });
-  const fb = ft.createTBody();
+  const ft = document.getElementById('ft');
   const pf = (a, b) => fmt(a) + ' / ' + fmt(b);
-  dl.forEach((r) => { const tr = fb.insertRow(); const c = (v, cls) => { const td = tr.insertCell(); td.textContent = v; if (cls) td.className = cls; return td; };
-    const sk = c(r.sku, 'lab'); sk.title = r.sku; c(day(r.date)).style.textAlign = 'left'; c(r.order).style.textAlign = 'left'; c(fmt(r.price));
-    const fa = r.fa, nz = (v) => (v == null ? '' : fmt(v)); c(nz(fa.buyer)); c(nz(fa.points)); c(fa.joint ? fmt(fa.joint) : (fa.buyer != null ? '0' : ''), fa.joint ? 'hot' : ''); c(nz(fa.revenue)); c(nz(fa.payout)); c(nz(fa.balance));
-    c(pf(r.fc.fee, r.fa.fee)); const dc = c(pf(r.fc.delivery, r.fa.delivery)); dc.title = Object.entries(r.deliv || {}).map(([k, v]) => k + ': ' + v).join(', ');
-    c(pf(r.fc.payment, r.fa.payment)); c(fmt(r.fa.boost)); c(fmt(r.fa.tax)); c(fmt(r.fa.cost));
-    c(fmt(r.fc.margin)); c(fmt(r.fa.margin)); c((r.diff > 0 ? '+' : '') + fmt(r.diff), r.diff < 0 ? 'hot' : ''); c(pct(r.fa.margin / r.price * 100)); });
-  if (!dl.length) { const tr = fb.insertRow(); const td = tr.insertCell(); td.colSpan = 20; td.textContent = 'Пока нет доставленных заказов.'; }
+  const MF = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  const ymd = (d) => d.toISOString().slice(0, 10);
+  const wkKey = (s) => { const d = new Date(s + 'T00:00:00Z'); const w = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - w); return ymd(d); };
+  const wkLab = (k) => { const a = new Date(k + 'T00:00:00Z'), b = new Date(a); b.setUTCDate(b.getUTCDate() + 6); return day(k) + ' – ' + day(ymd(b)); };
+  const head = (cols) => { ft.innerHTML = ''; const fh = ft.createTHead().insertRow(); cols.forEach((t, i) => { const e = document.createElement('th'); e.textContent = t; if (!i) { e.className = 'lab'; e.style.textAlign = 'left'; } fh.appendChild(e); }); return ft.createTBody(); };
+  const sum = (a, f) => a.reduce((x, r) => x + (f(r) || 0), 0);
+  const renderOrders = () => {
+    const fb = head(['Артикул', 'Дата', 'Заказ', 'Цена, ₽', 'Покупатель заплатил', 'Баллы Маркета', 'Совместные акции', 'Выручка факт', 'К выплате', 'На баланс', 'Комиссия прогноз / факт', 'Доставка прогноз / факт', 'Приём платежа прогноз / факт', 'Буст', 'Налог', 'Себес', 'Маржа прогноз, ₽', 'Маржа факт, ₽', 'Разница, ₽', 'Маржа факт, %']);
+    [...ft.tHead.rows[0].cells].slice(1, 3).forEach((e) => { e.style.textAlign = 'left'; });
+    dl.forEach((r) => { const tr = fb.insertRow(); const c = (v, cls) => { const td = tr.insertCell(); td.textContent = v; if (cls) td.className = cls; return td; };
+      const sk = c(r.sku, 'lab'); sk.title = r.sku; c(day(r.date)).style.textAlign = 'left'; c(r.order).style.textAlign = 'left'; c(fmt(r.price));
+      const fa = r.fa, nz = (v) => (v == null ? '' : fmt(v)); c(nz(fa.buyer)); c(nz(fa.points)); c(fa.joint ? fmt(fa.joint) : (fa.buyer != null ? '0' : ''), fa.joint ? 'hot' : ''); c(nz(fa.revenue)); c(nz(fa.payout)); c(nz(fa.balance));
+      c(pf(r.fc.fee, r.fa.fee)); const dc = c(pf(r.fc.delivery, r.fa.delivery)); dc.title = Object.entries(r.deliv || {}).map(([k, v]) => k + ': ' + v).join(', ');
+      c(pf(r.fc.payment, r.fa.payment)); c(fmt(r.fa.boost)); c(fmt(r.fa.tax)); c(fmt(r.fa.cost));
+      c(fmt(r.fc.margin)); c(fmt(r.fa.margin)); c((r.diff > 0 ? '+' : '') + fmt(r.diff), r.diff < 0 ? 'hot' : ''); c(pct(r.fa.margin / r.price * 100)); });
+    if (!dl.length) { const tr = fb.insertRow(); const td = tr.insertCell(); td.colSpan = 20; td.textContent = 'Пока нет доставленных заказов.'; }
+  };
+  const renderGroup = (mode) => {
+    const fb = head([mode === 'week' ? 'Неделя заказа' : 'Месяц заказа', 'Заказов', 'Цена, ₽', 'Покупатель заплатил', 'Баллы Маркета', 'Совместные акции', 'Выручка факт', 'К выплате', 'На баланс', 'Комиссия прогноз / факт', 'Доставка прогноз / факт', 'Приём платежа прогноз / факт', 'Буст', 'Налог', 'Себес', 'Маржа прогноз, ₽', 'Маржа факт, ₽', 'Разница, ₽', 'Маржа факт, %']);
+    const g = new Map();
+    dl.forEach((r) => { const k = mode === 'week' ? wkKey(r.date) : r.date.slice(0, 7); if (!g.has(k)) g.set(k, []); g.get(k).push(r); });
+    const keys = [...g.keys()].sort().reverse();
+    const addRow = (lab, a, bold) => { const tr = fb.insertRow(); if (bold) tr.style.fontWeight = '600'; const c = (v, cls) => { const td = tr.insertCell(); td.textContent = v; if (cls) td.className = cls; return td; };
+      c(lab, 'lab'); c(fmt(a.length)); const price = sum(a, (r) => r.price); c(fmt(price));
+      c(fmt(sum(a, (r) => r.fa.buyer))); c(fmt(sum(a, (r) => r.fa.points))); const j = sum(a, (r) => r.fa.joint); c(fmt(j), j ? 'hot' : ''); c(fmt(sum(a, (r) => r.fa.revenue))); c(fmt(sum(a, (r) => r.fa.payout))); c(fmt(sum(a, (r) => r.fa.balance)));
+      c(pf(sum(a, (r) => r.fc.fee), sum(a, (r) => r.fa.fee))); c(pf(sum(a, (r) => r.fc.delivery), sum(a, (r) => r.fa.delivery))); c(pf(sum(a, (r) => r.fc.payment), sum(a, (r) => r.fa.payment)));
+      c(fmt(sum(a, (r) => r.fa.boost))); c(fmt(sum(a, (r) => r.fa.tax))); c(fmt(sum(a, (r) => r.fa.cost)));
+      const pm = sum(a, (r) => r.fc.margin), fm = sum(a, (r) => r.fa.margin), d = fm - pm; c(fmt(pm)); c(fmt(fm)); c((d > 0 ? '+' : '') + fmt(d), d < 0 ? 'hot' : ''); c(pct(price ? fm / price * 100 : null)); };
+    keys.forEach((k) => { const lab = mode === 'week' ? wkLab(k) : MF[+k.slice(5) - 1] + ' ' + k.slice(0, 4); addRow(lab, g.get(k)); });
+    if (dl.length) addRow('Итого', dl, true); else { const tr = fb.insertRow(); const td = tr.insertCell(); td.colSpan = 19; td.textContent = 'Пока нет доставленных заказов.'; }
+  };
+  const ftMode = (m) => { document.querySelectorAll('#ftmode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m))); if (m === 'orders') renderOrders(); else renderGroup(m); };
+  document.querySelectorAll('#ftmode button').forEach((b) => b.addEventListener('click', () => ftMode(b.dataset.m)));
+  ftMode('orders');
   set('fwait', wait.length + ' заказов ещё в пути или в обработке, либо доставлены, но Маркет ещё не начислил комиссию. Факт по ним появится позже, обычно через 3–7 дней после заказа.');
   }
   {
