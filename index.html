@@ -389,7 +389,7 @@ button:focus-visible,input:focus-visible,.tabs a:focus-visible,.mx td.lab:focus-
     const fb = head([mode === 'week' ? 'Неделя заказа' : 'Месяц заказа', 'Заказов', 'Цена, ₽', 'Покупатель заплатил', 'Баллы Маркета', 'Совместные акции', 'Выручка факт', 'К выплате', 'На баланс', 'Комиссия прогноз / факт', 'Доставка прогноз / факт', 'Приём платежа прогноз / факт', 'Буст', 'Налог', 'Себес', 'Маржа прогноз, ₽', 'Маржа факт, ₽', 'Разница, ₽', 'Маржа факт, %']);
     const g = new Map();
     dl.forEach((r) => { const k = mode === 'week' ? wkKey(r.date) : r.date.slice(0, 7); if (!g.has(k)) g.set(k, []); g.get(k).push(r); });
-    const keys = [...g.keys()].sort().reverse();
+    const keys = [...g.keys()].sort();
     const addRow = (lab, a, bold) => { const tr = fb.insertRow(); if (bold) tr.style.fontWeight = '600'; const c = (v, cls) => { const td = tr.insertCell(); td.textContent = v; if (cls) td.className = cls; return td; };
       c(lab, 'lab'); c(fmt(a.length)); const price = sum(a, (r) => r.price); c(fmt(price));
       c(fmt(sum(a, (r) => r.fa.buyer))); c(fmt(sum(a, (r) => r.fa.points))); const j = sum(a, (r) => r.fa.joint); c(fmt(j), j ? 'hot' : ''); c(fmt(sum(a, (r) => r.fa.revenue))); c(fmt(sum(a, (r) => r.fa.payout))); c(fmt(sum(a, (r) => r.fa.balance)));
