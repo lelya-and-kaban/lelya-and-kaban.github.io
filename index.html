@@ -37,6 +37,8 @@ h2{font-size:18px;font-weight:600;margin:0 0 4px}
 .tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.12);border-radius:6px;padding:6px 10px;font-size:13px;white-space:nowrap;z-index:2}
 .sec{margin-top:44px}
 .scroll{overflow-x:auto}
+.scroll.fix{max-height:calc(100vh - 40px);overflow:auto}
+#ft .lab{min-width:150px;max-width:220px}
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{padding:7px 10px 7px 0;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
 th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:1px solid var(--ink)}
@@ -139,7 +141,7 @@ button:focus-visible,input:focus-visible,.tabs a:focus-visible,.mx td.lab:focus-
     <p class="note">Выплаты и баланс — из отчёта Маркета по платежам. Покупатель платит деньгами, они приходят на счёт по графику выплат за вычетом услуг Маркета. Скидку Маркета он возмещает баллами на баланс, а нашу долю в совместных акциях списывает с этого баланса. Поэтому «Выручка факт» = заплатил покупатель + баллы − совместные акции. Заказ попадает в факт, когда он доставлен и Маркет удержал все услуги.</p>
     <div class="kpis" id="fk2"></div>
     <section class="sec"><h2>По каждому доставленному заказу</h2>
-    <div class="scroll"><table class="mx" id="ft"></table></div></section>
+    <div class="scroll fix"><table class="mx" id="ft"></table></div></section>
     <section class="sec"><h2>Ещё не доставлены</h2><p class="note" id="fwait"></p></section>
   </section>
   <section id="drr" data-page hidden>
@@ -363,11 +365,11 @@ button:focus-visible,input:focus-visible,.tabs a:focus-visible,.mx td.lab:focus-
   kp('factkpis', items); kp('fk2', items);
   set('factnote', dl.length ? 'Только заказы, которые покупатель уже получил, с начислениями Маркета. Ещё в пути: ' + wait.length + '. Подробно по каждому заказу на вкладке «Прогноз и факт».' : 'Пока нет доставленных заказов.');
   const ft = document.getElementById('ft'), fh = ft.createTHead().insertRow();
-  ['Дата', 'Заказ', 'Артикул', 'Цена, ₽', 'Покупатель заплатил', 'Баллы Маркета', 'Совместные акции', 'Выручка факт', 'К выплате', 'На баланс', 'Комиссия прогноз / факт', 'Доставка прогноз / факт', 'Приём платежа прогноз / факт', 'Буст', 'Налог', 'Себес', 'Маржа прогноз, ₽', 'Маржа факт, ₽', 'Разница, ₽', 'Маржа факт, %'].forEach((t, i) => { const e = document.createElement('th'); e.textContent = t; if (i < 3) e.style.textAlign = 'left'; fh.appendChild(e); });
+  ['Артикул', 'Дата', 'Заказ', 'Цена, ₽', 'Покупатель заплатил', 'Баллы Маркета', 'Совместные акции', 'Выручка факт', 'К выплате', 'На баланс', 'Комиссия прогноз / факт', 'Доставка прогноз / факт', 'Приём платежа прогноз / факт', 'Буст', 'Налог', 'Себес', 'Маржа прогноз, ₽', 'Маржа факт, ₽', 'Разница, ₽', 'Маржа факт, %'].forEach((t, i) => { const e = document.createElement('th'); e.textContent = t; if (i < 3) e.style.textAlign = 'left'; if (!i) e.className = 'lab'; fh.appendChild(e); });
   const fb = ft.createTBody();
   const pf = (a, b) => fmt(a) + ' / ' + fmt(b);
   dl.forEach((r) => { const tr = fb.insertRow(); const c = (v, cls) => { const td = tr.insertCell(); td.textContent = v; if (cls) td.className = cls; return td; };
-    c(day(r.date)).style.textAlign = 'left'; c(r.order).style.textAlign = 'left'; c(r.sku).style.textAlign = 'left'; c(fmt(r.price));
+    const sk = c(r.sku, 'lab'); sk.title = r.sku; c(day(r.date)).style.textAlign = 'left'; c(r.order).style.textAlign = 'left'; c(fmt(r.price));
     const fa = r.fa, nz = (v) => (v == null ? '' : fmt(v)); c(nz(fa.buyer)); c(nz(fa.points)); c(fa.joint ? fmt(fa.joint) : (fa.buyer != null ? '0' : ''), fa.joint ? 'hot' : ''); c(nz(fa.revenue)); c(nz(fa.payout)); c(nz(fa.balance));
     c(pf(r.fc.fee, r.fa.fee)); const dc = c(pf(r.fc.delivery, r.fa.delivery)); dc.title = Object.entries(r.deliv || {}).map(([k, v]) => k + ': ' + v).join(', ');
     c(pf(r.fc.payment, r.fa.payment)); c(fmt(r.fa.boost)); c(fmt(r.fa.tax)); c(fmt(r.fa.cost));
