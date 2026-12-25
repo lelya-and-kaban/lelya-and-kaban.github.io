@@ -152,7 +152,7 @@ button:focus-visible,input:focus-visible,.tabs a:focus-visible,.mx td.lab:focus-
     <div class="kpis" id="drrk"></div>
     <section class="sec"><h2>По артикулам</h2><p class="note" id="drrnote"></p>
     <div class="mx-tools"><input id="drrq" type="search" placeholder="Поиск по артикулу" aria-label="Поиск по артикулу"></div>
-    <div class="scroll"><table class="mx" id="drrt"></table></div></section>
+    <div class="scroll fix"><table class="mx" id="drrt"></table></div></section>
     <section class="sec"><h2>По дням, весь магазин</h2>
     <div class="scroll"><table class="mx" id="drrd"></table></div></section>
   </section>
@@ -413,12 +413,21 @@ button:focus-visible,input:focus-visible,.tabs a:focus-visible,.mx td.lab:focus-
    [fmt(T.nb) + ' из ' + fmt(T.n), 'штук продано через буст'], [rub(T.charged), 'уже удержано Маркетом за доставленные']].forEach(([v, l]) => { const k = document.createElement('div'); k.className = 'kpi'; const b = document.createElement('b'); b.textContent = v; const sp = document.createElement('span'); sp.textContent = l; k.append(b, sp); box.appendChild(k); });
   set('drrnote', 'Сверху артикулы, на которые ушло больше всего денег. «Ставка API» — ставка, которую мы задали через API (9%). Если её нет, товар продвигается кабинетными кампаниями «Оригиналы» 7% или «Дубли» 5%.' + (T.nostats ? ' По ' + T.nostats + ' свежим заказам Маркет ещё не отдал ставку, там пока 0.' : ''));
   const t = document.getElementById('drrt'), h = t.createTHead().insertRow();
-  ['Артикул', 'Штук', 'Через буст', 'Выручка, ₽', 'Буст, ₽', 'ДРР', 'ДРР 7 дней', 'Ставка API', 'Удержано за доставленные, ₽', 'Показы', 'Из них с продвижением'].forEach((x, i) => { const e = document.createElement('th'); e.textContent = x; if (!i) e.style.textAlign = 'left'; h.appendChild(e); });
+  ['Артикул', 'Штук', 'Через буст', 'Выручка, ₽', 'Буст, ₽', 'ДРР', 'ДРР 7 дней', 'Ставка API', 'Удержано за доставленные, ₽', 'Показы', 'Из них с продвижением'].forEach((x, i) => { const e = document.createElement('th'); e.textContent = x; if (!i) { e.style.textAlign = 'left'; e.className = 'lab'; } h.appendChild(e); });
   const b = t.createTBody(), trs = [];
   R.rows.forEach((r) => { const tr = b.insertRow(); const c = (v, cls) => { const td = tr.insertCell(); td.textContent = v; if (cls) td.className = cls; return td; };
-    c(r.sku).style.textAlign = 'left'; c(fmt(r.n)); c(fmt(r.nb)); c(fmt(r.rev)); c(fmt(r.boost)); c(p2(r.drr), r.drr >= 8 ? 'hot' : ''); c(p2(r.drr7), r.drr7 >= 8 ? 'hot' : ''); c(r.bid == null ? '—' : p2(r.bid)); c(r.charged ? fmt(r.charged) : ''); c(fmt(r.shows)); c(r.shows ? Math.round(r.showsPromo / r.shows * 100) + '%' : '');
+    c(r.sku, 'lab').title = r.sku; c(fmt(r.n)); c(fmt(r.nb)); c(fmt(r.rev)); c(fmt(r.boost)); c(p2(r.drr), r.drr >= 8 ? 'hot' : ''); c(p2(r.drr7), r.drr7 >= 8 ? 'hot' : ''); c(r.bid == null ? '—' : p2(r.bid)); c(r.charged ? fmt(r.charged) : ''); c(fmt(r.shows)); c(r.shows ? Math.round(r.showsPromo / r.shows * 100) + '%' : '');
     trs.push([r.sku.toLowerCase(), tr]); });
   document.getElementById('drrq').addEventListener('input', (e) => { const q = e.target.value.trim().toLowerCase(); trs.forEach(([k, tr]) => { tr.hidden = !!q && !k.includes(q); }); });
+  // sort by clicking a column header
+  const num = (x) => { const v = x.replace(/[\s ₽%]/g, '').replace(',', '.'); return v === '' || v === '—' || isNaN(+v) ? null : +v; };
+  let sCol = -1, sDir = 1;
+  [...h.cells].forEach((th, i) => { th.style.cursor = 'pointer'; th.tabIndex = 0; th.title = 'Нажми, чтобы отсортировать'; th.dataset.lab = th.textContent;
+    const go = () => { sDir = sCol === i ? -sDir : (i ? -1 : 1); sCol = i;
+      const rows = [...b.rows]; rows.sort((x, y) => { const a = x.cells[i].textContent, c = y.cells[i].textContent; if (!i) return sDir * a.localeCompare(c, 'ru'); const na = num(a), nc = num(c); if (na == null && nc == null) return 0; if (na == null) return 1; if (nc == null) return -1; return sDir * (na - nc); });
+      rows.forEach((r) => b.appendChild(r));
+      [...h.cells].forEach((e, j) => { e.textContent = e.dataset.lab + (j === i ? (sDir > 0 ? ' ▲' : ' ▼') : ''); e.setAttribute('aria-sort', j === i ? (sDir > 0 ? 'ascending' : 'descending') : 'none'); }); };
+    th.addEventListener('click', go); th.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
   const td_ = document.getElementById('drrd'), hd = td_.createTHead().insertRow();
   ['Дата', 'Штук', 'Через буст', 'Выручка, ₽', 'Буст, ₽', 'ДРР'].forEach((x, i) => { const e = document.createElement('th'); e.textContent = x; if (!i) e.style.textAlign = 'left'; hd.appendChild(e); });
   const bd = td_.createTBody();
