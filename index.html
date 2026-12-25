@@ -21,7 +21,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 h1{font:400 clamp(30px,4.4vw,46px)/1.08 "Libre Caslon Text",Georgia,serif;margin:0 0 12px;text-wrap:balance}
 .lede{font-size:17px;max-width:68ch;margin:0;color:var(--ink)}
 .stamp{color:var(--mut);font-size:13px;margin-top:10px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin-top:28px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin-top:28px}
 .kpi{padding:16px 16px 16px 0}
 .kpi b{display:block;font:400 clamp(26px,3vw,34px)/1.15 "Libre Caslon Text",Georgia,serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kpi span{font-size:13px;color:var(--mut)}
@@ -45,7 +45,8 @@ details{margin-top:36px;color:var(--mut);font-size:14px;max-width:75ch}
 summary{cursor:pointer;color:var(--ink);font-weight:500;min-height:44px;display:flex;align-items:center}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 24px;overflow-x:auto}
 .tabs a{flex:none;padding:12px 16px;min-height:44px;color:var(--mut);text-decoration:none;font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
-.tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--teal)}
+.tabs a{border-radius:8px 8px 0 0}.tabs a:hover{color:var(--ink);background:var(--panel)}
+.tabs a[aria-current=page]{color:var(--teal);font-weight:700;background:var(--panel);border-bottom:3px solid var(--teal)}
 .mx-wrap{overflow:auto;max-height:78vh;border-top:2px solid var(--ink)}
 .mx{font-size:13px;border-collapse:separate;border-spacing:0}
 .mx th,.mx td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
@@ -216,7 +217,7 @@ button:focus-visible,input:focus-visible,.tabs a:focus-visible,.mx td.lab:focus-
   // tabs
   const pages = [...document.querySelectorAll('[data-page]')], tabs = [...document.querySelectorAll('.tabs a')];
   const show = () => { const id = (location.hash || '#summary').slice(1); const ok = pages.some((p) => p.id === id) ? id : 'summary';
-    pages.forEach((p) => { p.hidden = p.id !== ok; }); tabs.forEach((t) => t.toggleAttribute('aria-current', t.dataset.tab === ok)); if (ok === 'summary') window.dispatchEvent(new Event('resize')); };
+    pages.forEach((p) => { p.hidden = p.id !== ok; }); tabs.forEach((t) => { if (t.dataset.tab === ok) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); }); if (ok === 'summary') window.dispatchEvent(new Event('resize')); };
   window.addEventListener('hashchange', show); show();
 
   // matrix
